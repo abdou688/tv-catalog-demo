@@ -1,0 +1,538 @@
+tv-monde
+inde.html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TV Monde & Sénégal — Direct</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    :root {
+      --bg: #0e0e13;
+      --panel: #171720;
+      --card: #1f1f2b;
+      --accent: #e14b56;
+      --text: #f5f5f8;
+      --muted: #a9aebd;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(14, 14, 19, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand span.badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(225, 75, 86, 0.2);
+      color: #ff7b85;
+      border: 1px solid rgba(225, 75, 86, 0.4);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input, button, label.btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    button, label.btn {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 18px;
+      padding: 18px 20px 32px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .player-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      position: sticky;
+      top: 78px;
+      height: fit-content;
+    }
+
+    video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #050507;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .now-playing {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .now-title { font-size: 20px; font-weight: 800; }
+    .now-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .custom-stream {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .custom-stream input { flex: 1; min-width: 210px; }
+
+    .actions-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .actions-row a {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .list-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .channels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 10px;
+      max-height: 72vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .ch-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ch-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .ch-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .ch-country {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #ff7b85;
+      font-weight: 700;
+    }
+
+    .ch-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .ch-cat {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .player-panel { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🔥 TV MONDE</span>
+      <span class="badge">SÉNÉGAL PRIORITAIRE</span>
+    </div>
+
+    <div class="controls">
+      <select id="country-select" title="Choisir un pays">
+        <option value="sn" selected>🇸🇳 Sénégal</option>
+        <option value="fr">🇫🇷 France</option>
+        <option value="ci">🇨🇮 Côte d'Ivoire</option>
+        <option value="ma">🇲🇦 Maroc</option>
+        <option value="us">🇺🇸 États-Unis</option>
+        <option value="gb">🇬🇧 Royaume-Uni</option>
+        <option value="es">🇪🇸 Espagne</option>
+        <option value="de">🇩🇪 Allemagne</option>
+        <option value="br">🇧🇷 Brésil</option>
+        <option value="jp">🇯🇵 Japon</option>
+        <option value="all">🌍 Monde (sélection)</option>
+      </select>
+
+      <input id="search-input" type="search" placeholder="Filtrer une chaîne..." />
+
+      <label class="btn" for="m3u-file">
+        Importer .m3u
+        <input id="m3u-file" type="file" accept=".m3u,.m3u8,text/plain" hidden />
+      </label>
+
+      <button id="reload-btn" type="button">Actualiser</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="player-panel">
+      <video id="video" controls playsinline></video>
+
+      <div class="now-playing">
+        <div>
+          <div class="now-title" id="now-title">Sélectionnez une chaîne</div>
+          <div class="now-meta" id="now-meta">Prêt pour le direct</div>
+        </div>
+        <button class="primary" id="play-btn" type="button">▶ Lire</button>
+      </div>
+
+      <div class="status" id="status">
+        Astuce : si un flux HLS (.m3u8) est bloqué par CORS ou géoblocage, utilisez le lien officiel ou ouvrez l'URL dans VLC.
+      </div>
+
+      <div class="custom-stream">
+        <input id="stream-input" type="url" placeholder="Coller ou modifier un flux https://.../live.m3u8" />
+        <button class="primary" id="save-stream-btn" type="button">Lire &amp; sauver</button>
+      </div>
+
+      <div class="actions-row">
+        <a id="official-link" href="https://www.rts.sn/" target="_blank" rel="noopener noreferrer">Direct officiel / Recherche ↗</a>
+        <button id="copy-url-btn" type="button">Copier l'URL du flux</button>
+      </div>
+    </section>
+
+    <section class="list-panel">
+      <div class="list-header">
+        <h2 id="list-title" style="font-size: 16px; text-transform: uppercase;">Chaînes — Sénégal</h2>
+        <span id="count-label" style="font-size: 13px; color: var(--muted);">0</span>
+      </div>
+      <div class="channels-grid" id="channels-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    const SENEGAL_BASE = [
+      { id: "sn-rts1", name: "RTS 1", country: "sn", countryLabel: "Sénégal", cat: "Publique · Info & Culture", stream: "", official: "https://www.rts.sn/" },
+      { id: "sn-rts2", name: "RTS 2", country: "sn", countryLabel: "Sénégal", cat: "Publique · Régions", stream: "", official: "https://www.rts.sn/" },
+      { id: "sn-tfm", name: "TFM", country: "sn", countryLabel: "Sénégal", cat: "Privée · Divertissement", stream: "", official: "https://www.youtube.com/@TFMSenegal/live" },
+      { id: "sn-2stv", name: "2STV", country: "sn", countryLabel: "Sénégal", cat: "Privée · Généraliste", stream: "", official: "https://www.youtube.com/@2STVSN/live" },
+      { id: "sn-sentv", name: "Sen TV", country: "sn", countryLabel: "Sénégal", cat: "Privée · Séries & Info", stream: "", official: "https://www.youtube.com/@SenTVOfficiel/live" },
+      { id: "sn-walf", name: "Walf TV", country: "sn", countryLabel: "Sénégal", cat: "Privée · Info & Débats", stream: "", official: "https://www.youtube.com/@WalftvSenegal/live" },
+      { id: "sn-7tv", name: "7 TV", country: "sn", countryLabel: "Sénégal", cat: "Privée · Généraliste", stream: "", official: "https://www.youtube.com/@7TVSenegal/live" },
+      { id: "sn-dtv", name: "DTV", country: "sn", countryLabel: "Sénégal", cat: "Info & Sport", stream: "https://live3.acangroup.org:1929/acanabr/dtv.stream_all/acanabr/dtv.stream_SD/chunks.m3u8" },
+      { id: "sn-gms", name: "GMS TV", country: "sn", countryLabel: "Sénégal", cat: "Régionale · Casamance", stream: "https://acasmedia6.acangroup.org/gmstv/gmstv_output/playlist.m3u8" },
+      { id: "sn-rdv", name: "RDV", country: "sn", countryLabel: "Sénégal", cat: "Culture & Religion", stream: "" },
+      { id: "sn-lamp", name: "Lamp TV", country: "sn", countryLabel: "Sénégal", cat: "Religion & Société", stream: "" },
+      { id: "sn-mourchid", name: "Mourchid TV", country: "sn", countryLabel: "Sénégal", cat: "Religion & Société", stream: "" }
+    ];
+
+    const COUNTRY_LABELS = {
+      sn: "Sénégal", fr: "France", ci: "Côte d'Ivoire", ma: "Maroc",
+      us: "États-Unis", gb: "Royaume-Uni", es: "Espagne", de: "Allemagne",
+      br: "Brésil", jp: "Japon", all: "Monde"
+    };
+
+    const playlistCache = new Map();
+    let currentChannels = [];
+    let activeChannel = null;
+    let hlsInstance = null;
+
+    const videoEl = document.getElementById("video");
+    const countrySelect = document.getElementById("country-select");
+    const searchInput = document.getElementById("search-input");
+    const gridEl = document.getElementById("channels-grid");
+    const statusEl = document.getElementById("status");
+    const streamInput = document.getElementById("stream-input");
+    const officialLinkEl = document.getElementById("official-link");
+
+    function getSavedStream(ch) {
+      const saved = localStorage.getItem(`tv_stream_${ch.id}`);
+      return saved !== null ? saved : (ch.stream || "");
+    }
+
+    function parseM3U(text, countryCode) {
+      const lines = text.split(/\r?\n/);
+      const items = [];
+      let name = "";
+      let group = "IPTV";
+
+      for (const line of lines) {
+        const t = line.trim();
+        if (t.startsWith("#EXTINF:")) {
+          const groupMatch = t.match(/group-title="([^"]*)"/i);
+          group = groupMatch && groupMatch[1] ? groupMatch[1] : "IPTV";
+          const idx = t.lastIndexOf(",");
+          name = idx !== -1 ? t.slice(idx + 1).trim() : "Chaîne TV";
+        } else if (t && !t.startsWith("#")) {
+          items.push({
+            id: `${countryCode}-${items.length}-${name.slice(0, 12)}`,
+            name: name || `Chaîne ${items.length + 1}`,
+            country: countryCode,
+            countryLabel: COUNTRY_LABELS[countryCode] || countryCode.toUpperCase(),
+            cat: group,
+            stream: t,
+            official: ""
+          });
+          name = "";
+          group = "IPTV";
+        }
+      }
+      return items;
+    }
+
+    async function fetchCountryM3U(code) {
+      if (playlistCache.has(code)) return playlistCache.get(code);
+      const url = code === "all"
+        ? "https://iptv-org.github.io/iptv/index.m3u"
+        : `https://iptv-org.github.io/iptv/countries/${code}.m3u`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const text = await res.text();
+        const parsed = parseM3U(text, code).slice(0, code === "all" ? 300 : 250);
+        playlistCache.set(code, parsed);
+        return parsed;
+      } catch {
+        return [];
+      }
+    }
+
+    function playStream(url, label) {
+      videoEl.pause();
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+
+      if (!url) {
+        videoEl.removeAttribute("src");
+        statusEl.textContent = "Aucun flux .m3u8 pour cette chaîne. Collez une URL ci-dessus ou cliquez sur « Direct officiel / Recherche ».";
+        return;
+      }
+
+      if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
+        videoEl.src = url;
+        videoEl.play().catch(() => {});
+      } else if (window.Hls && window.Hls.isSupported()) {
+        hlsInstance = new window.Hls();
+        hlsInstance.loadSource(url);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(window.Hls.Events.ERROR, () => {
+          statusEl.textContent = `Flux indisponible ou bloqué par CORS (${url}). Ouvrez-le dans VLC.`;
+        });
+        hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          videoEl.play().catch(() => {});
+        });
+      } else {
+        videoEl.src = url;
+        videoEl.play().catch(() => {});
+      }
+
+      statusEl.textContent = `Lecture : ${label} — ${url}`;
+    }
+
+    function selectChannel(ch) {
+      activeChannel = ch;
+      document.querySelectorAll(".ch-card").forEach(el => {
+        el.classList.toggle("active", el.dataset.id === ch.id);
+      });
+
+      document.getElementById("now-title").textContent = ch.name;
+      document.getElementById("now-meta").textContent = `${ch.countryLabel} · ${ch.cat}`;
+
+      const streamUrl = getSavedStream(ch);
+      streamInput.value = streamUrl;
+      officialLinkEl.href = ch.official || `https://www.youtube.com/results?search_query=${encodeURIComponent(ch.name + " " + ch.countryLabel + " live")}`;
+
+      playStream(streamUrl, ch.name);
+    }
+
+    function renderList() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = currentChannels.filter(ch =>
+        !q ||
+        ch.name.toLowerCase().includes(q) ||
+        ch.cat.toLowerCase().includes(q) ||
+        ch.countryLabel.toLowerCase().includes(q)
+      );
+
+      document.getElementById("count-label").textContent = `${filtered.length} chaînes`;
+      gridEl.innerHTML = "";
+
+      filtered.forEach(ch => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ch-card" + (activeChannel && activeChannel.id === ch.id ? " active" : "");
+        btn.dataset.id = ch.id;
+        btn.innerHTML = `
+          <div class="ch-country">${ch.countryLabel}</div>
+          <div class="ch-name">${ch.name}</div>
+          <div class="ch-cat">${ch.cat}</div>
+        `;
+        btn.onclick = () => selectChannel(ch);
+        gridEl.appendChild(btn);
+      });
+    }
+
+    async function loadCountry(code, force = false) {
+      if (force) playlistCache.delete(code);
+      document.getElementById("list-title").textContent = `Chaînes — ${COUNTRY_LABELS[code] || code.toUpperCase()}`;
+      statusEl.textContent = "Chargement de la liste des chaînes...";
+
+      const remote = await fetchCountryM3U(code);
+      if (code === "sn") {
+        const existing = new Set(SENEGAL_BASE.map(c => c.name.toLowerCase()));
+        currentChannels = [...SENEGAL_BASE, ...remote.filter(c => !existing.has(c.name.toLowerCase()))];
+      } else {
+        currentChannels = remote.length ? remote : SENEGAL_BASE;
+      }
+
+      renderList();
+      if (currentChannels.length && !activeChannel) {
+        selectChannel(currentChannels[0]);
+      } else {
+        statusEl.textContent = `${currentChannels.length} chaînes chargées.`;
+      }
+    }
+
+    countrySelect.addEventListener("change", () => {
+      activeChannel = null;
+      loadCountry(countrySelect.value);
+    });
+
+    searchInput.addEventListener("input", renderList);
+
+    document.getElementById("reload-btn").addEventListener("click", () => {
+      loadCountry(countrySelect.value, true);
+    });
+
+    document.getElementById("play-btn").addEventListener("click", () => {
+      if (videoEl.paused) videoEl.play().catch(() => {});
+      else videoEl.pause();
+    });
+
+    document.getElementById("save-stream-btn").addEventListener("click", () => {
+      const url = streamInput.value.trim();
+      if (activeChannel) {
+        localStorage.setItem(`tv_stream_${activeChannel.id}`, url);
+        playStream(url, activeChannel.name);
+      } else {
+        playStream(url, "Flux personnalisé");
+      }
+    });
+
+    document.getElementById("copy-url-btn").addEventListener("click", async () => {
+      const url = streamInput.value.trim();
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        statusEl.textContent = "URL copiée dans le presse-papiers.";
+      } catch {
+        statusEl.textContent = "Copie impossible automatiquement.";
+      }
+    });
+
+    document.getElementById("m3u-file").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const imported = parseM3U(text, "local").map(ch => ({ ...ch, countryLabel: "Fichier M3U" }));
+      if (imported.length) {
+        currentChannels = [...imported, ...currentChannels];
+        activeChannel = null;
+        renderList();
+        selectChannel(currentChannels[0]);
+      }
+    });
+
+    loadCountry("sn");
+  </script>
+</body>
+</html>
